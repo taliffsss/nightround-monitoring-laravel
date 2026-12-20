@@ -28,7 +28,7 @@ final class ScheduleTest extends TestCase
         return Http::recorded()->map(fn (array $pair): string => trim($pair[0]->url().' '.($pair[0]['message'] ?? '')))->values()->all();
     }
 
-    public function testItRegistersTheScheduleAndKeepsThePingUrls(): void
+    public function test_it_registers_the_schedule_and_keeps_the_ping_urls(): void
     {
         $this->task('backup:run');
         Http::fake(['https://monitoring.test/api/v1/monitors/42/scheduled-tasks' => Http::response(['data' => [
@@ -43,21 +43,21 @@ final class ScheduleTest extends TestCase
         $this->assertSame('https://monitoring.test/ping/aaa', (new PingUrls($this->cachePath))->for('backup:run'));
     }
 
-    public function testItFailsTheDeployStepWithAMessageWhenTheServerCannotBeReached(): void
+    public function test_it_fails_the_deploy_step_with_a_message_when_the_server_cannot_be_reached(): void
     {
         Http::fake(fn () => throw new ConnectionException('Could not resolve host'));
 
         $this->artisan('monitoring:sync-schedule')->expectsOutputToContain('Could not reach')->assertFailed();
     }
 
-    public function testItShortensANameTheApiWouldRefuse(): void
+    public function test_it_shortens_a_name_the_api_would_refuse(): void
     {
         $task = $this->task('backup:run')->description(str_repeat('a', 300));
 
         $this->assertSame(255, mb_strlen(TaskName::for($task)));
     }
 
-    public function testItPingsWhenATaskStartsFinishesAndFails(): void
+    public function test_it_pings_when_a_task_starts_finishes_and_fails(): void
     {
         Http::fake();
         $task = $this->task('backup:run');
@@ -75,7 +75,7 @@ final class ScheduleTest extends TestCase
         ], $this->pings());
     }
 
-    public function testItWaitsForABackgroundTaskToReallyEnd(): void
+    public function test_it_waits_for_a_background_task_to_really_end(): void
     {
         Http::fake();
         $task = $this->task('backup:run')->runInBackground();
@@ -98,7 +98,7 @@ final class ScheduleTest extends TestCase
         ], $this->pings());
     }
 
-    public function testItNeverBreaksATaskWhenThePingCannotBeSent(): void
+    public function test_it_never_breaks_a_task_when_the_ping_cannot_be_sent(): void
     {
         Http::fake(fn () => throw new ConnectionException('down'));
         $task = $this->task('backup:run');
