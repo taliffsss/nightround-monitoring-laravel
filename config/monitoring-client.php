@@ -2,8 +2,8 @@
 
 return [
 
-    // Base URL of the Monitoring app, e.g. https://app.example.com
-    'url' => env('MONITORING_URL'),
+    // The service to report to. Change it only if you run your own installation.
+    'url' => env('MONITORING_URL', 'https://www.nightround.app'),
 
     // A team API token that can make changes (Team → API tokens).
     'token' => env('MONITORING_API_TOKEN'),

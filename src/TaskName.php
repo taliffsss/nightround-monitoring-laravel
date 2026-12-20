@@ -25,9 +25,31 @@ final class TaskName
         $command = (string) $event->command;
 
         if (preg_match("/artisan['\"]?\\s+(.+)$/", $command, $matches) === 1) {
-            return trim($matches[1], " '\"");
+            return self::masked(trim($matches[1], " '\""));
         }
 
-        return trim($command) !== '' ? trim($command) : 'closure:'.md5($event->expression.$event->getSummaryForDisplay());
+        return trim($command) !== '' ? self::masked(trim($command)) : 'closure:'.md5($event->expression.$event->getSummaryForDisplay());
+    }
+
+    /**
+     * A command line used as a name is sent to the service and shown in alerts, so what looks
+     * like a password or token in it is left out. A task's own description is sent as written.
+     */
+    private static function masked(string $command): string
+    {
+        $patterns = [
+            // user:password@ in an address
+            '#(://)[^/\s:@]+:[^/\s@]+(?=@)#' => '$1***',
+            // PASSWORD=x, --token=x, --api-key x
+            '/((?:password|passwd|secret|token|api[-_]?key)(?:=|\s+)["\']?)[^\s"\']+/i' => '$1***',
+            '/(Bearer\s+)[^\s"\']+/' => '$1***',
+        ];
+
+        // mysql's -pSECRET; elsewhere -p is usually a port or a flag
+        if (preg_match('/mysql|mariadb/i', $command) === 1) {
+            $patterns['/(\s-p)[^\s"\']+/'] = '$1***';
+        }
+
+        return (string) preg_replace(array_keys($patterns), array_values($patterns), $command);
     }
 }

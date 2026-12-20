@@ -1,6 +1,7 @@
 {
     "name": "nightround/monitoring-laravel",
     "description": "Registers a Laravel app's scheduled tasks with Nightround and pings it from each one, so a missed or failed run alerts you.",
+    "homepage": "https://www.nightround.app",
     "keywords": [
         "monitoring",
         "laravel",

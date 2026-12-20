@@ -28,6 +28,24 @@ final class ScheduleTest extends TestCase
         return Http::recorded()->map(fn (array $pair): string => trim($pair[0]->url().' '.($pair[0]['message'] ?? '')))->values()->all();
     }
 
+    public function test_it_points_at_nightround_app_unless_told_otherwise(): void
+    {
+        $config = require __DIR__.'/../config/monitoring-client.php';
+
+        $this->assertSame('https://www.nightround.app', $config['url']);
+    }
+
+    public function test_it_registers_with_nightround_app_when_no_address_is_set(): void
+    {
+        config(['monitoring-client.url' => (require __DIR__.'/../config/monitoring-client.php')['url']]);
+        $this->task('backup:run');
+        Http::fake(['*' => Http::response(['data' => []])]);
+
+        $this->artisan('monitoring:sync-schedule')->assertSuccessful();
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://www.nightround.app/api/v1/monitors/42/scheduled-tasks');
+    }
+
     public function test_it_registers_the_schedule_and_keeps_the_ping_urls(): void
     {
         $this->task('backup:run');
@@ -35,7 +53,7 @@ final class ScheduleTest extends TestCase
             ['name' => 'backup:run', 'ping_url' => 'https://monitoring.test/ping/aaa'],
         ]])]);
 
-        $this->artisan('monitoring:sync-schedule')->expectsOutputToContain('1 scheduled tasks registered')->assertSuccessful();
+        $this->artisan('monitoring:sync-schedule')->expectsOutputToContain('1 scheduled tasks registered with https://monitoring.test')->assertSuccessful();
 
         Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
             && $request->hasHeader('Authorization', 'Bearer 1|token')
@@ -48,6 +66,26 @@ final class ScheduleTest extends TestCase
         Http::fake(fn () => throw new ConnectionException('Could not resolve host'));
 
         $this->artisan('monitoring:sync-schedule')->expectsOutputToContain('Could not reach')->assertFailed();
+    }
+
+    public function test_it_hides_passwords_when_a_command_becomes_the_name(): void
+    {
+        $schedule = $this->app->make(Schedule::class);
+
+        $this->assertSame('mysqldump -u root -p*** shop', TaskName::for($schedule->exec('mysqldump -u root -pS3cret shop')));
+        $this->assertSame(
+            'curl -H "Authorization: Bearer ***" https://***@example.com/hook',
+            TaskName::for($schedule->exec('curl -H "Authorization: Bearer abc123" https://user:pw@example.com/hook')),
+        );
+        $this->assertSame('sync:data --token=*** --limit=5', TaskName::for($schedule->command('sync:data --token=abc --limit=5')));
+        $this->assertSame('PGPASSWORD=*** pg_dump -p 5432 shop', TaskName::for($schedule->exec('PGPASSWORD=hunter2 pg_dump -p 5432 shop')));
+    }
+
+    public function test_it_says_which_address_is_empty(): void
+    {
+        config(['monitoring-client.url' => '']);
+
+        $this->artisan('monitoring:sync-schedule')->expectsOutputToContain('MONITORING_URL is empty')->assertFailed();
     }
 
     public function test_it_shortens_a_name_the_api_would_refuse(): void

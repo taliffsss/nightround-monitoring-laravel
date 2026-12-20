@@ -13,11 +13,12 @@ composer require nightround/monitoring-laravel
 ```
 
 ```dotenv
-MONITORING_URL=https://your-nightround-address
 MONITORING_API_TOKEN=     # Team → API tokens, with "Can make changes"
 MONITORING_MONITOR_ID=    # the monitor the tasks belong to: the number in its page's address
 MONITORING_GRACE_MINUTES=5
 ```
+
+It reports to https://www.nightround.app. If you run your own installation, set `MONITORING_URL` to its address.
 
 Then, on every deploy:
 
@@ -36,6 +37,7 @@ php artisan monitoring:sync-schedule
 
 - The ping addresses are kept in `storage/framework/monitoring-schedule.json`. Run the sync command on **every server** that runs the scheduler, and after anything that clears `storage/`.
 - Give closures and jobs a description (`->description('nightly report')`), so their names stay readable.
+- A task without a description is named after its command line. Passwords and tokens that are recognised in it are replaced with `***`, but give such tasks a description to be sure nothing private is sent.
 - Two tasks with the same name are registered once.
 
 ## Configuration

@@ -23,8 +23,14 @@ class SyncSchedule extends Command
         $url = rtrim((string) config('monitoring-client.url'), '/');
         $monitorId = config('monitoring-client.monitor_id');
 
-        if ($url === '' || ! config('monitoring-client.token') || ! $monitorId) {
-            $this->components->error('Set MONITORING_URL, MONITORING_API_TOKEN and MONITORING_MONITOR_ID first.');
+        if ($url === '') {
+            $this->components->error('MONITORING_URL is empty: remove it to use https://www.nightround.app, or set your own address.');
+
+            return self::FAILURE;
+        }
+
+        if (! config('monitoring-client.token') || ! $monitorId) {
+            $this->components->error('Set MONITORING_API_TOKEN and MONITORING_MONITOR_ID first.');
 
             return self::FAILURE;
         }
@@ -66,7 +72,7 @@ class SyncSchedule extends Command
 
         (new PingUrls((string) config('monitoring-client.cache_path')))->save($urls);
 
-        $this->components->info(count($urls).' scheduled tasks registered.');
+        $this->components->info(count($urls)." scheduled tasks registered with {$url}.");
 
         return self::SUCCESS;
     }
