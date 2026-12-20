@@ -1,0 +1,45 @@
+{
+    "name": "nightround/monitoring-laravel",
+    "description": "Registers a Laravel app's scheduled tasks with Nightround and pings it from each one, so a missed or failed run alerts you.",
+    "keywords": [
+        "monitoring",
+        "laravel",
+        "scheduler",
+        "cron",
+        "heartbeat",
+        "nightround"
+    ],
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "guzzlehttp/guzzle": "^7.8",
+        "illuminate/console": "^11.0|^12.0|^13.0",
+        "illuminate/http": "^11.0|^12.0|^13.0",
+        "illuminate/support": "^11.0|^12.0|^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0|^10.0|^11.0",
+        "phpunit/phpunit": "^11.0|^12.0|^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nightround\\MonitoringClient\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Nightround\\MonitoringClient\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Nightround\\MonitoringClient\\MonitoringClientServiceProvider"
+            ]
+        }
+    }
+}
